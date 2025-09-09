@@ -1,6 +1,7 @@
 import time
 import threading
 from pyjoystick.utils import PeriodicThread
+from pyjoystick.interface import Key
 
 
 __all__ = ['Repeater', 'ButtonRepeater', 'HatRepeater', 'ButtonHatRepeater']
@@ -27,7 +28,7 @@ class Repeater(object):
         self._lock = threading.RLock()
         self.key_times = {}
 
-    def key_repeated(self, key):
+    def key_repeated(self, key : Key):
         """Add the Key to the event queue to be processed."""
         pass
 
@@ -91,14 +92,14 @@ class Repeater(object):
         with self._lock:
             self.key_times = {}
 
-    def set(self, key):
+    def set(self, key : Key):
         """Set the key to start or stop repeat based on the value."""
         if key.value:
             self.start_repeat(key)
         else:
             self.stop_repeat(key)
 
-    def start_repeat(self, key):
+    def start_repeat(self, key : Key):
         """Start a key repeating."""
         with self._lock:
             k = self.get_key_hash(key)
@@ -110,7 +111,7 @@ class Repeater(object):
                 if old_key.value != key.value:
                     self.key_times[k] = [time.time() + self.first_repeat_timeout, key]
 
-    def stop_repeat(self, key):
+    def stop_repeat(self, key : Key):
         """Stop a key from repeating."""
         with self._lock:
             try:
@@ -133,14 +134,14 @@ class Repeater(object):
 
 
 class ButtonRepeater(Repeater):
-    def start_repeat(self, key):
+    def start_repeat(self, key : Key):
         """Start a key repeating."""
         if key.keytype == key.BUTTON:
             Repeater.start_repeat(self, key)
 
 
 class HatRepeater(Repeater):
-    def set(self, key):
+    def set(self, key : Key):
         """Set the key to start or stop repeat based on the value."""
         value = key.value
 
@@ -167,14 +168,21 @@ class HatRepeater(Repeater):
         else:
             self.stop_repeat(key)
 
-    def start_repeat(self, key):
+    def start_repeat(self, key : Key):
         """Start a key repeating."""
         if key.keytype == key.HAT:
             Repeater.start_repeat(self, key)
 
 
 class ButtonHatRepeater(HatRepeater):
-    def start_repeat(self, key):
+    def start_repeat(self, key : Key):
         """Start a key repeating."""
         if key.keytype == key.BUTTON or key.keytype == key.HAT:
+            Repeater.start_repeat(self, key)
+
+
+class AxisRepeater(Repeater):
+    def start_repeat(self, key : Key):
+        """Start a key repeating."""
+        if key.keytype == key.AXIS:
             Repeater.start_repeat(self, key)
